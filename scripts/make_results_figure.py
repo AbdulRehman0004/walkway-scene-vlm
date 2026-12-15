@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the before/after chart from two metrics files (base model and fine-tuned model, same test set).
+"""Bar chart of base vs fine-tuned from two metrics files.
 
   python scripts/make_results_figure.py --base results/base/metrics_v2.json \
       --tuned results/finetuned/metrics_v2.json --out docs/results_unseen_scenes.png
@@ -13,7 +13,7 @@ BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e
 
 
 def no_curb(m):
-    """Mean balanced yes/no accuracy over the 8 objects other than curb (curb labels are unreliable)."""
+    """mean balanced yes/no accuracy, curb left out"""
     v = [o["balanced_accuracy"] for k, o in m["yesno_by_class"].items() if k != "curb"]
     return sum(v) / len(v)
 

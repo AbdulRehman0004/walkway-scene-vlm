@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Before/after examples: the same test photos answered by the base model and by a fine-tuned run.
-
-Images are picked at random with a fixed seed (not hand-picked), a few per camera source.
-Writes one HTML page and returns it, so it can also be shown inside a notebook.
-"""
+"""Before/after HTML page: random test photos (fixed seed) answered by the base and the fine-tuned model."""
 import argparse, base64, html, importlib.util, io, json, os, random, zipfile
 from PIL import Image
 
@@ -12,7 +8,7 @@ NAMES = {"sidewalk": "sidewalk", "crosswalk": "crosswalk", "bike-lane": "bike la
          "road": "road", "parking-area": "parking area", "terrain": "unpaved ground", "none": "no surface named", "unknown": "unknown"}
 
 
-def build(before="results/v3_baseline", after="results/run3", gt="ground_truth/v3/test_unseen.jsonl",
+def build(before="results/base", after="results/finetuned", gt="ground_truth/v3/test_unseen.jsonl",
           per_source=(("robot_frame", 3), ("street_photo", 2), ("aihub_style", 3)), seed=11, out=None):
     spec = importlib.util.spec_from_file_location("ev", os.path.join(D, "scripts", "02_evaluate.py"))
     ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
@@ -68,7 +64,7 @@ def build(before="results/v3_baseline", after="results/run3", gt="ground_truth/v
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/run3/before_after_examples.html")
+    ap.add_argument("--out", default="results/finetuned/before_after_examples.html")
     ap.add_argument("--seed", type=int, default=11)
     a = ap.parse_args()
     build(seed=a.seed, out=a.out); print("EXAMPLES", a.out)

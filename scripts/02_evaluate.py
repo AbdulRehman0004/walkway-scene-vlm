@@ -1,20 +1,12 @@
 #!/usr/bin/env python3
-"""Score a model (base, or base + LoRA adapter) against the mask-derived ground truth.
+"""Score the base model or base + LoRA adapter on the ground truth.
 
-Closed questions with one checkable answer are used so the same test is fair before and after fine-tuning:
-  surface : "What am I standing on? Choose one: ..."          -> accuracy
-  yesno   : "Is there a car in view? Answer yes or no."       -> per object: found when present, false yes when absent,
-                                                                 balanced accuracy (mean of the two sides)
-  where   : "Where is the car? Answer left, ahead or right."  -> accuracy (only when the class is in exactly one zone)
-  general : "What is in front of me?"                         -> answer length, surface named correctly,
-                                                                 people/vehicles and rare objects named when present / absent
+  surface : "What am I standing on? Choose one: ..."         -> accuracy
+  yesno   : "Is there a car in view? Answer yes or no."      -> found / false yes / balanced accuracy per object
+  where   : "Where is the car? Answer left, ahead or right." -> accuracy
+  general : "What is in front of me?"                        -> what the open answer names
 
-Scoring version 2 (2026-12-09):
-  - a sentence such as "No people or vehicles in view." is no longer counted as naming people or vehicles;
-  - yes/no is also reported as balanced accuracy per object, so an object that is rarely present cannot be
-    hidden behind a model that always answers "No";
-  - rare objects (curb ramp, manhole cover, drain, caution zone) are reported separately.
-Use --rescore to recompute the metrics of an earlier run from its saved predictions.jsonl (no GPU needed).
+--rescore recomputes metrics from a saved predictions.jsonl (no GPU).
 """
 import argparse, collections, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,7 +27,7 @@ MENTION = {"person": r"\b(person|people|pedestrians?|man|woman|men|women|someone
            "micromobility": r"\b(bicycles?|bikes?|scooters?|cyclists?)\b"}
 RARE_MENTION = {"curb-cut": r"\bcurb (ramps?|cuts?)\b", "manhole": r"\bmanholes?\b", "drain": r"\bdrains?\b",
                 "cautious-zone": r"\bcaution zones?\b|\bconstruction\b"}
-# a sentence that says nothing is there must not count as naming it
+# "No people or vehicles in view." should not count as a mention
 NEGATION = r"\b(no|not any|without) (people|person|pedestrians?|vehicles?|cars?)\b[^.,;]*"
 
 
@@ -142,7 +134,7 @@ def score(preds, recs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt_dir", required=True)
-    ap.add_argument("--data_root", default="/content/ped/data")
+    ap.add_argument("--data_root", default="data")
     ap.add_argument("--out", required=True, help="output folder for predictions.jsonl and metrics_v2.json")
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--splits", default="valid,test")

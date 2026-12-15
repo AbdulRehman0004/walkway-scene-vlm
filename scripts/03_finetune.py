@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""LoRA fine-tuning of Qwen3-VL-2B on the mask-derived ground truth.
+"""LoRA fine-tuning of Qwen3-VL-2B on the ground truth from 01/05.
 
-- One question and one answer per sample (single turn), so the model must answer from the image and
-  cannot copy from an earlier answer in the same conversation.
-- Sampling version 2: every image once, plus a balanced yes/no pool per object, plus extra passes for
-  images that contain a rare object (see build_epoch below).
-- Only the answer tokens are trained (prompt and image tokens are masked out of the loss).
-- LoRA adapters on the language model only; the vision encoder and the base weights stay frozen.
-- Checkpoints and the log are written to --out_dir (put it on Drive so a disconnect loses nothing).
-- With --epochs 2 or more, the weights after each pass are also saved (adapter_epoch1, ...).
+One question and one answer per sample, loss on the answer tokens only.
+LoRA on the language model, vision encoder frozen. Checkpoints and log go to --out_dir.
 """
 import argparse, json, math, os, random, sys, time
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
@@ -17,21 +11,17 @@ import torch
 from PIL import Image
 from vlm_common import read_jsonl, load_model, conversation, encode
 
-# ---- what the model is shown in one epoch (sampling version 2) ----
-# 1. Base pass: every image once, with one question of a random type.
+# sampling for one epoch
+# every image once, one random question type
 BASE_WEIGHTS = {"general": 0.40, "json": 0.25, "surface": 0.20, "where": 0.10, "safety": 0.05}
-# 2. Balanced yes/no pool: for every object, the same number of "Yes" and "No" questions.
-#    Rare objects use every image that contains them; common objects are capped.
-#    (Run 1 drew yes/no at random per image, so rare objects were asked about almost only when absent:
-#     manhole cover 23 Yes / 146 No, drain 2 Yes / 143 No. The model learned to answer "No".)
+# yes/no pool: same number of yes and no per object, common objects capped
 RARE = ("cautious-zone", "curb-cut", "manhole", "drain")
 YESNO_CAP_COMMON = 300
-# 3. Images that contain a rare object get extra passes with a general or JSON question,
-#    and half of their rare objects also get a "where is it" question.
+# images with a rare object get extra passes
 RARE_EXTRA_PASSES = 2
 RARE_WEIGHTS = {"general": 0.6, "json": 0.4}
 RARE_WHERE_P = 0.5
-# sometimes use the closed wording that the evaluation script uses
+# sometimes use the closed wording from 02_evaluate.py
 CLOSED_P = 0.3
 SURFACE_CLOSED = ("What am I standing on? Choose one: sidewalk, crosswalk, road, shared alley, bike lane, "
                   "parking area, unpaved ground.")
@@ -61,7 +51,7 @@ def pick_qa(rec, rnd, weights):
 
 
 def build_epoch(recs, rnd):
-    """Returns a list of (record index, question, answer) and a summary of what is in it."""
+    """-> list of (record index, question, answer), summary"""
     items = [(i,) + pick_qa(r, rnd, BASE_WEIGHTS) for i, r in enumerate(recs)]
     summary = {"base_pass": len(items), "yesno": {}}
     yes, no, where = {}, {}, {}
@@ -117,7 +107,7 @@ def make_collate(proc):
         labels = torch.full_like(ids, -100)
         for row in range(ids.shape[0]):
             seq = ids[row].tolist()
-            # the answer is everything after the last "<|im_start|>assistant\n" up to and including <|im_end|>
+            # answer = everything after the last assistant header
             pos = max(p for p in range(len(seq) - len(head)) if seq[p] == start and seq[p + 1:p + 1 + len(head)] == head)
             a0 = pos + 1 + len(head)
             a1 = seq.index(end, a0) + 1
@@ -130,7 +120,7 @@ def make_collate(proc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt_dir", required=True)
-    ap.add_argument("--data_root", default="/content/ped/data")
+    ap.add_argument("--data_root", default="data")
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--batch", type=int, default=2)
@@ -153,14 +143,14 @@ def main():
             f.write(msg + "\n")
 
     recs = read_jsonl(os.path.join(a.gt_dir, "train.jsonl"))
-    proc, model = load_model(dtype=torch.float16)  # frozen base in half precision to save memory
+    proc, model = load_model(dtype=torch.float16)  # fp16 base to fit a T4
     from peft import LoraConfig, get_peft_model
     targets = [n for n, _ in model.named_modules() if n.split(".")[-1] in LORA_TARGETS and "visual" not in n]
     assert targets, "no LoRA target layers found"
     model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05, bias="none",
                                              target_modules=targets, task_type="CAUSAL_LM"))
     params = [p for p in model.parameters() if p.requires_grad]
-    for p in params:  # the trained LoRA weights stay in full precision
+    for p in params:  # LoRA weights stay fp32
         p.data = p.data.float()
     log("TRAIN setup: %d images, %d LoRA layers, %.1fM trainable of %.0fM parameters, amp %s, args %s" % (
         len(recs), len(targets), sum(p.numel() for p in params) / 1e6,
@@ -178,7 +168,7 @@ def main():
     collate = make_collate(proc)
 
     model.train()
-    base = model.get_base_model()  # the same network with the LoRA layers inside
+    base = model.get_base_model()
     step, t0, run, seen = 0, time.time(), 0.0, 0
     opt.zero_grad(set_to_none=True)
     for epoch in range(a.epochs):
@@ -188,8 +178,7 @@ def main():
             batch = batch.to("cuda")
             labels = batch.pop("labels")
             with torch.autocast("cuda", dtype=amp_dtype):
-                # Run the network once, then score only the answer positions. Building word scores for
-                # every prompt and image token as well would need over 1 GB more memory per step.
+                # logits only for the answer positions, saves >1 GB per step
                 hidden = base.model(**batch)[0]
                 keep = labels[:, 1:] != -100
                 logits = base.lm_head(hidden[:, :-1][keep])
@@ -200,7 +189,7 @@ def main():
             scaler.scale(loss / a.accum).backward()
             run += loss.item(); seen += 1
             if n_batch % a.accum and n_batch < len(loader):
-                continue  # keep adding gradients until --accum batches are in (or the pass ends)
+                continue  # gradient accumulation
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             scaler.step(opt)
@@ -219,7 +208,7 @@ def main():
                 json.dump({"step": step, "total": total}, open(os.path.join(a.out_dir, "checkpoint", "progress.json"), "w"))
             if step >= total:
                 break
-        if epoch + 1 < a.epochs and step < total:  # keep the weights after each pass so every pass can be scored
+        if epoch + 1 < a.epochs and step < total:
             model.save_pretrained(os.path.join(a.out_dir, "adapter_epoch%d" % (epoch + 1)))
             log("TRAIN pass %d finished at step %d, weights saved to adapter_epoch%d" % (epoch + 1, step, epoch + 1))
         if step >= total:

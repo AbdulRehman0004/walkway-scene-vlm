@@ -1,13 +1,13 @@
-"""Shared helpers for the baseline evaluation and the fine-tuning scripts."""
+"""Model loading and generation, shared by the other scripts."""
 import json
 import os
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 import torch
 import transformers
-transformers.utils.logging.set_verbosity_error()  # keep the logs readable
+transformers.utils.logging.set_verbosity_error()
 
 MODEL_ID = "Qwen/Qwen3-VL-2B-Instruct"
-# Fixed hidden instruction. The blind user only asks a plain question; the robot adds this line.
+# system prompt, added to every question
 SYSTEM = ("You are the voice of a guide robot walking with a blind pedestrian. "
           "Describe only what the camera image shows. Answer in one to three short sentences. "
           "Say where things are: on the left, ahead, or on the right.")
@@ -19,8 +19,7 @@ def read_jsonl(path):
 
 
 def load_model(adapter=None, dtype=torch.float32):
-    """Base model; the maths runs in half precision through autocast.
-    Evaluation keeps full-precision weights. Training passes dtype=torch.float16 so it fits a 15 GB T4."""
+    # eval loads fp32 weights, training passes float16 to fit a T4
     from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
     proc = AutoProcessor.from_pretrained(MODEL_ID)
     model = Qwen3VLForConditionalGeneration.from_pretrained(MODEL_ID, dtype=dtype, device_map="cuda")

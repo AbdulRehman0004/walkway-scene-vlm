@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""When a general answer names a person or vehicle that the labels say is absent, look at the mask:
-is the object really not there, or is it there but smaller than the 0.15% size rule?"""
+"""Check open answers that name a person/vehicle the labels say is absent: is it in the mask but too small?"""
 import argparse, collections, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -12,7 +11,7 @@ IDS = {"person": [13], "micromobility": [14], "motorcycle": [15], "car": [16, 17
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--gt_dir", required=True)
-ap.add_argument("--data_root", default="/content/ped/data")
+ap.add_argument("--data_root", default="data")
 ap.add_argument("--results", required=True, help="folder with predictions.jsonl")
 a = ap.parse_args()
 have = {}

@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Build one HTML page on which a person checks the robot's answers and the mask-derived labels.
+"""HTML page for manually checking model answers and labels on the test images.
 
-For each test image the page shows the photo, the robot's answer to "What is in front of me?",
-the label answer made from the mask, and three quick questions. The answers are saved in the browser
-while you work and downloaded as a JSON file with the button at the bottom.
-
-  python 06_review_page.py --gt_dir ground_truth/v3 --split test_unseen --results results/run3 \
-      --out results/run3/review_robot_view.html
+  python 06_review_page.py --gt_dir ground_truth/v3 --split test_unseen --results results/finetuned \
+      --out results/finetuned/review_robot_view.html
 """
 import argparse, base64, io, json, os
 from PIL import Image
@@ -86,7 +82,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt_dir", required=True)
     ap.add_argument("--split", default="test_unseen")
-    ap.add_argument("--data_root", default="/content/ped/data")
+    ap.add_argument("--data_root", default="data")
     ap.add_argument("--results", required=True, help="folder with predictions.jsonl")
     ap.add_argument("--out", required=True)
     ap.add_argument("--sources", default="robot_frame,street_photo", help="camera sources to include, in this order")

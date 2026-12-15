@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-"""Build VLM ground truth (questions + answers) from the segmentation masks.
+"""Build question/answer ground truth from the segmentation masks.
 
-Input : <data_root>/{train,valid,test}/{images,masks}/  and  <data_root>/dataset.json
-Output: <out_dir>/{train,valid,test}.jsonl  (one line per image), rules.json, stats.json
-
-Every answer is derived from the mask with the fixed rules in RULES below.
-Nothing is written by a person or by another model, so the labels are only as
-good as the masks and these rules. Change RULES and re-run to regenerate (about 1 minute).
+in : <data_root>/{train,valid,test}/{images,masks}/ and <data_root>/dataset.json
+out: <out_dir>/{train,valid,test}.jsonl, rules.json, stats.json
 """
 import argparse, glob, hashlib, json, os, random, collections
 import numpy as np
@@ -14,22 +10,19 @@ from PIL import Image
 
 RULES = {
     "version": "v2",
-    # 1. standing on = most common walking surface in the bottom-centre patch
+    # standing on = most common surface in the bottom-centre patch
     "standing_patch_bottom_frac": 0.15,
     "standing_patch_centre_width_frac": 0.30,
-    # 2. ignore a class that covers less than this share of the image
+    # ignore classes smaller than this share of the image
     "min_area_frac": 0.0015,
-    # 3. the image is cut into three zones: left 38%, middle (= ahead), right 38%.
-    #    A class is reported once per zone where it covers at least min_area_frac of the image,
-    #    so cars on both sides give "left" and "right" (v1 used one centre point and said "ahead").
+    # zones: left 38%, middle (ahead), right 38%. a class is reported per zone
     "left_right_band": 0.38,
-    # 4. "near" if the class region in that zone reaches the bottom part of the image (image position, not metres)
+    # near = region reaches the bottom part of the image
     "near_bottom_frac": 0.20,
-    # crosswalk counts as "ahead" if it covers this share of the middle band of the image
+    # crosswalk is "ahead" if it covers this share of the middle band
     "ahead_band": [0.40, 0.85],
     "ahead_min_frac": 0.03,
-    # spoken answer lists at most this many items (near first, then people/vehicles first);
-    # the same class at the same range in several zones is one item ("Car on your left and right, close.")
+    # max items in the spoken answer (near first)
     "max_spoken_items": 4,
 }
 
@@ -77,7 +70,7 @@ def scene_facts(mask):
             continue
         zones = {"left": xs < band_px, "ahead": (xs >= band_px) & (xs <= w - band_px), "right": xs > w - band_px}
         found = [z for z in ("left", "ahead", "right") if zones[z].sum() >= thr]
-        if not found:  # big enough overall but split thinly: fall back to the centre point
+        if not found:  # split thinly over zones, use the centre point
             cx = xs.mean() / w
             found = ["left" if cx < r["left_right_band"] else "right" if cx > 1 - r["left_right_band"] else "ahead"]
             zones = {found[0]: np.ones(len(xs), bool)}
@@ -94,7 +87,7 @@ WHERE_TEXT = {("left",): "on your left", ("ahead",): "ahead", ("right",): "on yo
 
 
 def groups(f):
-    """Merge zones: one item per (class, range). Sorted near first, then by class priority."""
+    """One item per (class, range), near first."""
     prio = {key: i for i, (_, key, _, _) in enumerate(OBJECTS)}
     g = {}
     for o in f["objects"]:
@@ -128,7 +121,7 @@ def build_qa(f, rnd):
         s = SURFACE_SPOKEN[f["standing_on"]]
         qa.append({"type": "surface", "q": rnd.choice(SURFACE_Q), "a": s[0].upper() + s[1:] + ".", "label": f["standing_on"]})
     first = {}
-    for it in groups(f):  # near group comes first, so this keeps the closest mention of each class
+    for it in groups(f):  # near first, keeps the closest mention
         first.setdefault(it["what"], it)
     for _, key, _, noun in OBJECTS:
         if noun is None:
@@ -153,7 +146,7 @@ def source_of(name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data_root", default="/content/ped/data")
+    ap.add_argument("--data_root", default="data")
     ap.add_argument("--out_dir", required=True)
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)

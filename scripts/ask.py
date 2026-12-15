@@ -3,10 +3,7 @@
 
   python scripts/ask.py --image docs/examples/example_1.jpg
   python scripts/ask.py --image photo.jpg --question "What am I standing on?"
-  python scripts/ask.py --image photo.jpg --adapter none        # base model, for comparison
-
-The fine-tuned (LoRA) weights are expected in weights/adapter/ (adapter_config.json and
-adapter_model.safetensors); see "Use the fine-tuned model" in the README. Needs an NVIDIA GPU.
+  python scripts/ask.py --image photo.jpg --adapter none   # base model
 """
 import argparse, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

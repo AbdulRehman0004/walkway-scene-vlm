@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""Hold out whole scenes as a test set that the training images cannot leak into (ground truth v3).
+"""Scene-level train/test split.
 
-Why: data.zip was split at random per image. Its train images are several edited copies of each photo
-(brightness, crop, mirror), and its valid/test images are frames from the same walking videos as train
-images, taken moments apart. A model can score well on such a test by remembering the scene.
+The original valid/test folders contain frames from the same videos as train, so they leak.
+Images are embedded with DINOv2-small, clustered into scenes per camera source, and whole
+scenes are held out. Train images too close to a test image are dropped. Labels are not changed.
 
-What this script does (labels are NOT changed, they are copied from ground truth v2):
-  1. Describes every image with a fixed image model (DINOv2-small; image and mirrored image averaged).
-  2. Groups the images of each camera source into scenes (average-linkage clusters).
-  3. Picks whole scenes per source as the test set.
-  4. Drops from training every image that is too similar to any test image (buffer).
-  5. Keeps one test image per photo (edited copies and near-identical frames are removed).
-
-Output in --out_dir: train.jsonl, test_unseen.jsonl, scenes.json (role of every image), rules.json, stats.json
+out: train.jsonl, test_unseen.jsonl, scenes.json, rules.json, stats.json
 """
 import argparse, collections, glob, json, os, random, re
 import numpy as np
@@ -21,16 +14,15 @@ RULES = {
     "version": "v3",
     "labels": "copied unchanged from ground_truth/v2 (rules v2)",
     "embedding": "facebook/dinov2-small pooled output, image + mirrored image, L2-normalised",
-    # 2. images whose average similarity is at least this are one scene (per camera source)
+    # images above this average similarity are one scene
     "scene_similarity": 0.70,
-    # 3. share of each source's files placed in held-out scenes
+    # share of each source held out
     "test_share": {"robot_frame": 0.20, "street_photo": 0.15, "aihub_style": 0.12},
-    # among this many random choices of scenes, take the one whose test set has the most images of its
-    # least common rare object (label coverage only; no model output is used)
+    # random scene choices tried, the one with best rare-object coverage is kept
     "choices_tried": 20,
-    # 4. a training image at least this similar to any test image is dropped from training
+    # train images this similar to a test image are dropped
     "buffer_similarity": 0.80,
-    # 5. two test images at least this similar count as the same photo; one is kept
+    # test images this similar are the same photo, keep one
     "same_photo_similarity": 0.90,
 }
 RARE = ("cautious-zone", "curb-cut", "manhole", "drain")
@@ -63,10 +55,10 @@ def embed(paths, cache):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data_root", default="/content/ped/data")
+    ap.add_argument("--data_root", default="data")
     ap.add_argument("--gt_v2", required=True)
     ap.add_argument("--out_dir", required=True)
-    ap.add_argument("--emb", default="/content/emb.npy")
+    ap.add_argument("--emb", default="emb.npy")
     a = ap.parse_args()
     from scipy.cluster.hierarchy import linkage, fcluster
     os.makedirs(a.out_dir, exist_ok=True)
@@ -84,7 +76,7 @@ def main():
     assert all(r in recs for r in rel), "an image has no v2 record"
     have = [{o["what"] for o in recs[r]["facts"]["objects"]} for r in rel]
 
-    # 2. scenes per source
+    # scenes per source
     scene = [None] * len(rel)
     by_src = collections.defaultdict(list)
     for i, s in enumerate(src):
@@ -98,7 +90,7 @@ def main():
         sizes = sorted((len(members[k]) for k in members if k.startswith(s.split("_")[0])), reverse=True)
         print("SPLIT", s, "files", len(idx), "scenes", len(sizes), "largest", sizes[:8], "scenes with one file", sum(x == 1 for x in sizes))
 
-    # 3. choose whole scenes
+    # choose whole scenes
     def choose(seed):
         rnd = random.Random(seed)
         chosen = []
@@ -119,7 +111,7 @@ def main():
     in_test_scene = np.zeros(len(rel), bool); in_test_scene[test_all] = True
     print("SPLIT chosen seed", seed, "held-out scenes", len(chosen), "files in them", len(test_all))
 
-    # 5. one test image per photo (originals from the old valid/test folders first)
+    # one test image per photo
     order = sorted(test_all, key=lambda i: (split[i] == "train", rel[i]))
     kept = []
     for i in order:
@@ -127,7 +119,7 @@ def main():
             kept.append(i)
     kept_set = set(kept)
 
-    # 4. buffer: training images too close to any test-scene image are dropped
+    # buffer: drop train images too close to test scenes
     T = E[test_all]
     role = {}
     for i in range(len(rel)):
@@ -141,7 +133,7 @@ def main():
             role[i] = "old_eval_not_used"
     train_idx = [i for i in range(len(rel)) if role[i] == "train"]
 
-    # check: nothing in training is as close as the buffer to any kept test image
+    # sanity check on the buffer
     worst = (E[kept] @ E[train_idx].T).max(1)
     assert float(worst.max()) < RULES["buffer_similarity"], "buffer failed"
     assert not ({scene[i] for i in kept} & {scene[i] for i in train_idx}), "a scene is on both sides"

@@ -95,6 +95,9 @@ model, convert to GGUF, run with llama.cpp.
 python scripts/merge_lora.py --out merged     # one normal model folder, about 4 GB (float16)
 ```
 
+Or download it ready-made: [merged model on Google Drive](https://drive.google.com/drive/folders/1re2UdKACm68tT7gejp3BX4swxCZILKIh?usp=sharing)
+(10 files, about 4.3 GB; keep them together in one folder).
+
 2. Convert with llama.cpp. Not tested yet.
 
 ```bash
@@ -110,7 +113,7 @@ llama-mtmd-cli -m walkway-Q4_K_M.gguf --mmproj mmproj-walkway.gguf --image photo
 ```
 
 Use the same system prompt as `SYSTEM` in `scripts/vlm_common.py` and resize photos to 512 px high, like in
-training. The merged model is too big for this repo, so build it with step 1.
+training. The merged model is too big for this repo, so build it with step 1 or use the Drive link.
 
 ## Train and evaluate your own
 

@@ -1,0 +1,15 @@
+{
+  "version": "v3",
+  "labels": "copied unchanged from ground_truth/v2 (rules v2)",
+  "embedding": "facebook/dinov2-small pooled output, image + mirrored image, L2-normalised",
+  "scene_similarity": 0.7,
+  "test_share": {
+    "robot_frame": 0.2,
+    "street_photo": 0.15,
+    "aihub_style": 0.12
+  },
+  "choices_tried": 20,
+  "buffer_similarity": 0.8,
+  "same_photo_similarity": 0.9,
+  "chosen_seed": 3
+}

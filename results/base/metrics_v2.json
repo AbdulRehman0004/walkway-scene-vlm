@@ -1,0 +1,124 @@
+{
+  "adapter": null,
+  "seconds": 1531,
+  "scoring_version": 2,
+  "images": 480,
+  "questions": 5610,
+  "surface_accuracy": 69.0,
+  "surface_n": 478,
+  "surface_accuracy_by_group": {
+    "street_photo": [
+      74.6,
+      63
+    ],
+    "aihub_style": [
+      71.6,
+      334
+    ],
+    "robot_frame": [
+      54.3,
+      81
+    ],
+    "surface=bike-lane": [
+      0.0,
+      3
+    ],
+    "surface=crosswalk": [
+      97.2,
+      71
+    ],
+    "surface=minor-road": [
+      0.0,
+      51
+    ],
+    "surface=road": [
+      31.8,
+      85
+    ],
+    "surface=sidewalk": [
+      87.3,
+      268
+    ]
+  },
+  "yesno_accuracy": 78.9,
+  "yesno_n": 4320,
+  "yesno_balanced_accuracy_all_objects": 77.2,
+  "yesno_balanced_accuracy_rare_objects": 71.5,
+  "yesno_balanced_accuracy_common_objects": 81.9,
+  "yesno_rare_found": 75.7,
+  "yesno_rare_present_n": 74,
+  "yesno_rare_false_yes": 30.6,
+  "yesno_by_class": {
+    "person": {
+      "present": 309,
+      "found": 99.0,
+      "absent": 171,
+      "false_yes": 25.7,
+      "balanced_accuracy": 86.7
+    },
+    "micromobility": {
+      "present": 39,
+      "found": 82.1,
+      "absent": 441,
+      "false_yes": 13.4,
+      "balanced_accuracy": 84.3
+    },
+    "motorcycle": {
+      "present": 84,
+      "found": 90.5,
+      "absent": 396,
+      "false_yes": 3.5,
+      "balanced_accuracy": 93.5
+    },
+    "car": {
+      "present": 351,
+      "found": 92.3,
+      "absent": 129,
+      "false_yes": 15.5,
+      "balanced_accuracy": 88.4
+    },
+    "cautious-zone": {
+      "present": 10,
+      "found": 30.0,
+      "absent": 470,
+      "false_yes": 6.4,
+      "balanced_accuracy": 61.8
+    },
+    "curb-cut": {
+      "present": 34,
+      "found": 73.5,
+      "absent": 446,
+      "false_yes": 26.5,
+      "balanced_accuracy": 73.5
+    },
+    "manhole": {
+      "present": 21,
+      "found": 90.5,
+      "absent": 459,
+      "false_yes": 36.8,
+      "balanced_accuracy": 76.8
+    },
+    "drain": {
+      "present": 9,
+      "found": 100.0,
+      "absent": 471,
+      "false_yes": 52.4,
+      "balanced_accuracy": 73.8
+    },
+    "curb": {
+      "present": 319,
+      "found": 95.9,
+      "absent": 161,
+      "false_yes": 83.2,
+      "balanced_accuracy": 56.4
+    }
+  },
+  "where_accuracy": 79.5,
+  "where_n": 332,
+  "general_median_words": 12,
+  "general_names_correct_surface": 30.1,
+  "general_names_present_people_vehicles": 48.9,
+  "general_names_absent_people_vehicles": 2.7,
+  "general_names_present_rare_objects": 1.4,
+  "general_names_absent_rare_objects": 0.2
+}

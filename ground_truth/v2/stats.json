@@ -1,0 +1,82 @@
+{
+  "train": {
+    "images": 9245,
+    "qa_pairs": 142448,
+    "standing_on": {
+      "sidewalk": 4666,
+      "road": 1806,
+      "crosswalk": 1496,
+      "minor-road": 1161,
+      "unknown": 68,
+      "bike-lane": 48
+    },
+    "images_with_object": {
+      "car": 11858,
+      "curb": 10659,
+      "person": 10181,
+      "motorcycle": 1903,
+      "micromobility": 1096,
+      "curb-cut": 853,
+      "manhole": 596,
+      "drain": 206,
+      "cautious-zone": 143,
+      "other-vehicle": 46
+    },
+    "source": {
+      "aihub_style": 6525,
+      "robot_frame": 1588,
+      "street_photo": 1132
+    }
+  },
+  "valid": {
+    "images": 488,
+    "qa_pairs": 7485,
+    "standing_on": {
+      "sidewalk": 246,
+      "road": 109,
+      "crosswalk": 80,
+      "minor-road": 43,
+      "unknown": 7,
+      "bike-lane": 3
+    },
+    "images_with_object": {
+      "car": 610,
+      "curb": 597,
+      "person": 545,
+      "motorcycle": 99,
+      "curb-cut": 43,
+      "micromobility": 35,
+      "manhole": 19,
+      "drain": 9,
+      "cautious-zone": 3,
+      "other-vehicle": 1
+    },
+    "source": {
+      "aihub_style": 370,
+      "robot_frame": 56,
+      "street_photo": 62
+    }
+  },
+  "test": {
+    "images": 101,
+    "qa_pairs": 1561,
+    "standing_on": {
+      "sidewalk": 55,
+      "road": 27,
+      "crosswalk": 17,
+      "unknown": 2
+    },
+    "images_with_object": {
+      "car": 152,
+      "person": 144,
+      "curb": 128,
+      "motorcycle": 15,
+      "micromobility": 9,
+      "curb-cut": 5,
+      "manhole": 2
+    },
+    "source": {
+      "aihub_style": 101
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "roles": {
+    "street_photo": {
+      "train": 893,
+      "dropped_buffer": 68,
+      "test": 63,
+      "test_scene_duplicate": 121,
+      "old_eval_not_used": 49
+    },
+    "aihub_style": {
+      "old_eval_not_used": 355,
+      "test": 336,
+      "dropped_buffer": 442,
+      "train": 5294,
+      "test_scene_duplicate": 569
+    },
+    "robot_frame": {
+      "train": 1186,
+      "test": 81,
+      "test_scene_duplicate": 249,
+      "dropped_buffer": 84,
+      "old_eval_not_used": 44
+    }
+  },
+  "test": {
+    "images": 480,
+    "source": {
+      "aihub_style": 336,
+      "robot_frame": 81,
+      "street_photo": 63
+    },
+    "from_old_split": {
+      "test": 21,
+      "valid": 75,
+      "train": 384
+    },
+    "standing_on": {
+      "sidewalk": 268,
+      "road": 85,
+      "crosswalk": 71,
+      "minor-road": 51,
+      "bike-lane": 3,
+      "unknown": 2
+    },
+    "images_with_object": {
+      "car": 351,
+      "curb": 319,
+      "person": 309,
+      "motorcycle": 84,
+      "micromobility": 39,
+      "curb-cut": 34,
+      "manhole": 21,
+      "cautious-zone": 10,
+      "drain": 9,
+      "other-vehicle": 4
+    },
+    "scenes": 142
+  },
+  "train": {
+    "images": 7373,
+    "source": {
+      "aihub_style": 5294,
+      "robot_frame": 1186,
+      "street_photo": 893
+    },
+    "from_old_split": {
+      "train": 7373
+    },
+    "standing_on": {
+      "sidewalk": 3608,
+      "road": 1512,
+      "crosswalk": 1244,
+      "minor-road": 901,
+      "unknown": 68,
+      "bike-lane": 40
+    },
+    "images_with_object": {
+      "car": 5452,
+      "person": 4855,
+      "curb": 4528,
+      "motorcycle": 1222,
+      "micromobility": 739,
+      "curb-cut": 437,
+      "manhole": 333,
+      "drain": 115,
+      "cautious-zone": 72,
+      "other-vehicle": 32
+    },
+    "scenes": 859
+  }
+}

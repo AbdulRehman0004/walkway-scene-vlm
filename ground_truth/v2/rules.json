@@ -1,0 +1,14 @@
+{
+  "version": "v2",
+  "standing_patch_bottom_frac": 0.15,
+  "standing_patch_centre_width_frac": 0.3,
+  "min_area_frac": 0.0015,
+  "left_right_band": 0.38,
+  "near_bottom_frac": 0.2,
+  "ahead_band": [
+    0.4,
+    0.85
+  ],
+  "ahead_min_frac": 0.03,
+  "max_spoken_items": 4
+}

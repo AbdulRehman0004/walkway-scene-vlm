@@ -10,3 +10,4 @@ ground_truth/v2/*.jsonl
 ground_truth/v3/*.jsonl
 results/**/review_*.html
 results/**/before_after_examples.html
+merged/

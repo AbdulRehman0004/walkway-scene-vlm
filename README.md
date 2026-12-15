@@ -84,6 +84,34 @@ Questions it was trained on:
 The training photos are Korean streets, from walking height and from a low robot camera. I have not tested
 other views.
 
+## Running on a Jetson (in progress)
+
+The setup above needs too much memory for an 8 GB Orin Nano, so the plan is: merge the LoRA into the base
+model, convert to GGUF, run with llama.cpp.
+
+1. Merge. Done and checked: the merged model gives the same answers as base + adapter on the example photos.
+
+```bash
+python scripts/merge_lora.py --out merged     # one normal model folder, about 4 GB (float16)
+```
+
+2. Convert with llama.cpp. Not tested yet.
+
+```bash
+python llama.cpp/convert_hf_to_gguf.py merged --outtype f16 --outfile walkway-f16.gguf
+python llama.cpp/convert_hf_to_gguf.py merged --outtype f16 --mmproj --outfile mmproj-walkway.gguf
+llama.cpp/build/bin/llama-quantize walkway-f16.gguf walkway-Q4_K_M.gguf Q4_K_M
+```
+
+3. Run on the board. Not tested yet.
+
+```bash
+llama-mtmd-cli -m walkway-Q4_K_M.gguf --mmproj mmproj-walkway.gguf --image photo.jpg --temp 0 -p "What is in front of me?"
+```
+
+Use the same system prompt as `SYSTEM` in `scripts/vlm_common.py` and resize photos to 512 px high, like in
+training. The merged model is too big for this repo, so build it with step 1.
+
 ## Train and evaluate your own
 
 The dataset is not in this repo (I can't share the images). To use your own data, lay it out like this:
